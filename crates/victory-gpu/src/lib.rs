@@ -51,6 +51,14 @@ mod holders; // (fox F) VICTORY_HOLDERS: which buffer of ours lies where in the 
 mod host;
 #[cfg(windows)]
 mod indirect;
+
+/// The renderer's process-lifetime D3D12 device, borrowed by the optional
+/// GDeflate bridge (`VICTORY_GDEFLATE_PACK`, ported from Neptune-GDeflate).
+#[cfg(windows)]
+pub fn storage_device() -> Option<*mut std::ffi::c_void> {
+    use windows::core::Interface;
+    host::host().map(|host| host.device.as_raw())
+}
 #[cfg(windows)]
 mod inplace;
 #[cfg(windows)]
