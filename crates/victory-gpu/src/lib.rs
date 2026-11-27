@@ -65,6 +65,10 @@ pub fn storage_device() -> Option<*mut std::ffi::c_void> {
 #[cfg(windows)]
 mod inplace;
 #[cfg(windows)]
+mod overlay;
+#[cfg(windows)]
+mod pixels;
+#[cfg(windows)]
 mod land;
 pub mod list;
 pub mod object;
