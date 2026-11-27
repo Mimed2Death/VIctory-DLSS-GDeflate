@@ -67,6 +67,11 @@ mod inplace;
 #[cfg(windows)]
 mod overlay;
 #[cfg(windows)]
+mod sl_external;
+/// (merged, from foxhound) DLSS and DLSS Frame Generation through NVIDIA Streamline.
+#[cfg(windows)]
+pub mod streamline;
+#[cfg(windows)]
 mod pixels;
 #[cfg(windows)]
 mod land;

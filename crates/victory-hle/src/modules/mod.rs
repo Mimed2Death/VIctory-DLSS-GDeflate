@@ -20,6 +20,9 @@ pub mod dsp;
 pub mod dstorage;
 #[cfg(windows)]
 pub mod fidelityfx;
+/// (from foxhound) The title's FidelityFX imports interposed for Streamline DLSS.
+#[cfg(windows)]
+pub mod fidelityfx_sl;
 #[cfg(windows)]
 pub mod files;
 pub mod gameinput;

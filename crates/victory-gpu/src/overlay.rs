@@ -36,6 +36,16 @@ static PRESENTS: AtomicU64 = AtomicU64::new(0);
 static SHOWN: AtomicU64 = AtomicU64::new(0);
 /// Whether the swap chain's count was ever read.
 static SHOWN_KNOWN: AtomicBool = AtomicBool::new(false);
+/// Frames DLSS Frame Generation says it put on screen (`crate::streamline`), when it runs: the
+/// exact count, used in place of the others.
+static FG_PRESENTED: AtomicU64 = AtomicU64::new(0);
+static FG_COUNTED: AtomicBool = AtomicBool::new(false);
+
+/// DLSS Frame Generation put `n` frames on screen for one of ours (its own and the generated).
+pub(crate) fn framegen_presented(n: u32) {
+    FG_PRESENTED.fetch_add(u64::from(n), Ordering::Relaxed);
+    FG_COUNTED.store(true, Ordering::Relaxed);
+}
 /// The newest machine sample.
 static STATS: Mutex<Option<Stats>> = Mutex::new(None);
 static VISIBLE: AtomicBool = AtomicBool::new(true);
@@ -75,6 +85,7 @@ struct Meter {
     at: Instant,
     presents: u64,
     shown: u64,
+    fg: u64,
     drawn: u64,
     /// One-second real rates, for the 30-second figures.
     second: (Instant, u64),
@@ -84,7 +95,14 @@ impl Meter {
     fn new() -> Self {
         let now = Instant::now();
         let presents = PRESENTS.load(Ordering::Relaxed);
-        Meter { at: now, presents, shown: SHOWN.load(Ordering::Relaxed), drawn: crate::draw::drawn(), second: (now, presents) }
+        Meter {
+            at: now,
+            presents,
+            shown: SHOWN.load(Ordering::Relaxed),
+            fg: FG_PRESENTED.load(Ordering::Relaxed),
+            drawn: crate::draw::drawn(),
+            second: (now, presents),
+        }
     }
 
     fn read(&mut self) -> Frames {
@@ -94,6 +112,9 @@ impl Meter {
         let frames = presents.saturating_sub(self.presents);
         let real = frames as f64 / dt;
         let measured = SHOWN_KNOWN.load(Ordering::Relaxed).then(|| shown.saturating_sub(self.shown) as f64 / dt);
+        let fg_now = FG_PRESENTED.load(Ordering::Relaxed);
+        let fg_rate = fg_now.saturating_sub(self.fg) as f64 / dt;
+        self.fg = fg_now;
         let draws = if frames > 0 { drawn.saturating_sub(self.drawn) as f64 / frames as f64 } else { 0.0 };
         (self.at, self.presents, self.shown, self.drawn) = (now, presents, shown, drawn);
         let elapsed = now.duration_since(self.second.0).as_secs_f64();
@@ -107,6 +128,11 @@ impl Meter {
             }
         }
         let m = fg_multiple();
+        if FG_COUNTED.load(Ordering::Relaxed) {
+            // DLSS Frame Generation's own count of what it put on screen.
+            let shown = fg_rate.max(real);
+            return Frames { real, shown, estimated: false, ms: if real > 0.0 { 1000.0 / real } else { 0.0 }, draws, fg: true };
+        }
         // The swap chain's count, if it shows a frame generator at work; else, with one asked for,
         // the estimate.
         let (shown, estimated) = match measured {

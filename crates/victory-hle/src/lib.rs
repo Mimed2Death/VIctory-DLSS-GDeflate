@@ -22,6 +22,9 @@ mod image_watch;
 #[cfg(all(windows, feature = "diagnostics"))]
 pub use victory_gpu::frame_phase;
 pub use victory_gpu::frames_begun;
+/// DLSS and frame generation (`VICTORY_DLSS`, `VICTORY_FRAMEGEN`), from foxhound.
+#[cfg(windows)]
+pub use victory_gpu::streamline;
 
 pub mod modules;
 mod registry;

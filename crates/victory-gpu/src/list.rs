@@ -2624,3 +2624,22 @@ mod tests {
         }
     }
 }
+
+/// (from foxhound) Work of ours at a place in a title list (DLSS in place of the title's
+/// FidelityFX upscaling, `crate::streamline`): it is given the host list there and says
+/// whether it recorded into it.
+#[cfg(windows)]
+pub(crate) type External = Box<dyn FnOnce(&crate::host::HostList) -> bool + Send>;
+
+/// Runs `work` at this place of title list `this`, once what the title wrote down so far is
+/// translated (cool-fox's [`with_host`]). If it recorded, the title's heaps, root signature and
+/// pipeline are set again before its next draw or dispatch
+/// (`crate::draw::State::after_external`). False if the list records nowhere.
+#[cfg(windows)]
+pub(crate) fn external(this: This, work: External) -> bool {
+    with_host(this, |host, state| {
+        if work(host) {
+            state.after_external();
+        }
+    })
+}

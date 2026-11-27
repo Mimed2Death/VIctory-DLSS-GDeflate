@@ -53,6 +53,24 @@ pub fn run(
     // A title that relaunched itself: the old process must be gone first.
     victory_hle::modules::lifecycle::wait_for_previous();
     let cfg = victory_core::Config::load()?;
+    // (from foxhound) DLSS and frame generation (`VICTORY_DLSS`, `VICTORY_FRAMEGEN`): Streamline
+    // is loaded before anything of the title or the host GPU, and fails soft; only if it offers
+    // one of them does the title render through its FidelityFX path, which DLSS takes over.
+    #[cfg(windows)]
+    let streamline_mode = {
+        let asked = victory_hle::streamline::Asked::from_env().map_err(anyhow::Error::msg)?;
+        let available = victory_hle::streamline::init(&asked);
+        if asked.any() {
+            println!(
+                "upscaling      DLSS {}, frame generation {}",
+                if available.dlss { "on" } else if asked.dlss { "asked, not available" } else { "off" },
+                if available.framegen { "on" } else if asked.framegen { "asked, not available" } else { "off" },
+            );
+        }
+        (available.dlss || available.framegen).then_some(asked.mode)
+    };
+    #[cfg(not(windows))]
+    let streamline_mode: Option<()> = None;
     let original = std::fs::read(exe).with_context(|| format!("reading {}", exe.display()))?;
     let mut prepared = victory_loader::prepare(&original)?;
     let hash = prepared.original_hash.to_hex();
@@ -64,8 +82,13 @@ pub fn run(
     // (merged, from foxhound) `VICTORY_UPSCALER_PATH=<mode>` on Series X: the title upscales through its
     // FidelityFX path, which `VICTORY_FSR_DLL` hands to a PC upscaler (OptiScaler: DLSS), with the scene at
     // that mode's scale of the output. The patched image is kept apart from the stock one.
+    // With Streamline's DLSS or frame generation, its mode's scale (`VICTORY_DLSS_MODE`) unless
+    // VICTORY_UPSCALER_PATH says otherwise.
     let upscaler_path = match std::env::var("VICTORY_UPSCALER_PATH") {
         Ok(v) if !v.trim().is_empty() && v.trim() != "0" => Some(crate::upscaler_path::Mode::parse(&v)?),
+        #[cfg(windows)]
+        _ => streamline_mode.map(|m| crate::upscaler_path::Mode::parse(m.name())).transpose()?,
+        #[cfg(not(windows))]
         _ => None,
     };
     let images = match upscaler_path {
@@ -190,6 +213,10 @@ pub fn run(
         show(name, dll.bind_imports(&with_dlls, policy)?);
     }
     let exe_name = exe.file_name().unwrap_or_default().to_string_lossy();
+    // (from foxhound) The title's FidelityFX calls go through ours when DLSS or frame
+    // generation is on (bound as before otherwise).
+    #[cfg(windows)]
+    let with_dlls = victory_hle::modules::fidelityfx_sl::Interpose { inner: &with_dlls };
     show(&exe_name, image.bind_imports(&with_dlls, policy)?);
     if execute {
         let size = image.info().size_of_image as usize;
