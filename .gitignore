@@ -79,3 +79,11 @@ Thumbs.db
 
 # The launcher remembers the game folder here (a local path: not for the repository)
 game-folder.txt
+
+# This fork: things the launcher uses that must stay out of Git
+/game-folder.txt
+/streamline-sdk/
+/OptiScaler/
+/runs/
+*.gdeflate
+*.stackdump
