@@ -3331,6 +3331,14 @@ pub(crate) fn is_resource(this: This) -> bool {
         && usize::from_ne_bytes(table) == RESOURCE_FUNCTIONS.0.as_ptr() as usize
 }
 
+/// (Neptune-VE, from cool-fox) Whether `this` is a title texture that is
+/// alive: a PC library is handed a texture only for what the title passes as
+/// one (`crate::external`), and the title may pass anything there.
+#[cfg(windows)]
+pub(crate) fn is_texture(this: This) -> bool {
+    textures().contains(&(this as usize))
+}
+
 /// A title texture's host copy, shared, for a list to hold.
 #[cfg(windows)]
 pub(crate) fn host_copy(this: This) -> Option<std::sync::Arc<HostTexture>> {

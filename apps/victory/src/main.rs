@@ -10,6 +10,7 @@ mod replay;
 mod run;
 mod shader;
 mod translate;
+mod upscaler_path;
 #[cfg(windows)]
 mod warm;
 

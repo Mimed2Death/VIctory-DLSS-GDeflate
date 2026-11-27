@@ -41,6 +41,8 @@ param(
     [switch]$NoHooks,
     [switch]$NoPrecompile,
     [switch]$OnlyPrecompile,
+    # (merged) Series S mode: the title upscales through FidelityFX there, which VICTORY_FSR_DLL can redirect.
+    [switch]$SeriesS,
     [hashtable]$More = @{}
 )
 $ErrorActionPreference = 'Stop'
@@ -145,8 +147,9 @@ if (-not $NoPrecompile -and $have -ne $stamp) {
 }
 if ($OnlyPrecompile) { exit 0 }
 
-Write-Host ("Series X mode, {0} build, ray tracing {1}, memory hooks {2}" -f $Build, $(if ($RayTracing) { 'on' } else { 'off' }), $(if ($Hooks -and -not $NoHooks) { 'on' } else { 'off' }))
+Write-Host ("{3} mode, {0} build, ray tracing {1}, memory hooks {2}" -f $Build, $(if ($RayTracing) { 'on' } else { 'off' }), $(if ($Hooks -and -not $NoHooks) { 'on' } else { 'off' }), $(if ($SeriesS) { 'Series S' } else { 'Series X' }))
 Write-Host "Cache: $Cache"
 Write-Host "Saves: $Data"
-& $Victory run $exe --execute
+$consoleArgs = if ($SeriesS) { @('--console', 'series-s') } else { @() }
+& $Victory run $exe --execute @consoleArgs
 exit $LASTEXITCODE

@@ -2039,6 +2039,19 @@ impl State {
         }
     }
 
+    /// (Neptune-VE, from cool-fox) Host work the title does not know of was
+    /// recorded onto the host list (a PC library, `crate::external`). Such a
+    /// library is compute work: it sets descriptor heaps, a root signature
+    /// and a pipeline of its own. The next draw or dispatch sets the title's
+    /// again (`bind`, told the host list has none of them). Targets,
+    /// viewports, scissors and the rest stay as the title set them.
+    pub(crate) fn after_external(&mut self) {
+        self.host_pipeline = 0;
+        self.host_roots = [0; 2];
+        self.host_heaps = [0; 2];
+        self.host_heaps_set = false;
+    }
+
     /// The user-data value of a root argument, as translated shaders read
     /// it: a table's byte offset in its heap, a constant's value.
     fn user_value(&self, compute: bool, slot: u8, root: RootType, dword: u32) -> u32 {
